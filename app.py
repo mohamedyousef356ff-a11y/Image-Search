@@ -8,7 +8,7 @@ import torch
 from torchvision import models, transforms
 
 st.set_page_config(page_title="Image Search", layout="wide")
-st.title("البحث بالصور عن المنتجات المشابهة")
+st.title("Visual Product Image Search")
 
 INDEX_PATH = Path("faiss_index.bin")
 MAPPING_PATH = Path("image_mapping.json")
@@ -39,20 +39,20 @@ def get_embedding(image: Image.Image, model, preprocess) -> np.ndarray:
     return vec.numpy().astype("float32")
 
 if not INDEX_PATH.exists() or not MAPPING_PATH.exists():
-    st.error("ملفات faiss_index.bin أو image_mapping.json مش موجودة.")
+    st.error("Missing required index files: faiss_index.bin or image_mapping.json.")
     st.stop()
 
 model, preprocess, index, mapping = load_resources()
 
-uploaded_file = st.file_uploader("ارفع صورة المنتج", type=["jpg", "jpeg", "png", "webp"])
-top_k = st.slider("عدد النتائج المشابهة", min_value=1, max_value=10, value=5)
+uploaded_file = st.file_uploader("Upload a product image", type=["jpg", "jpeg", "png", "webp"])
+top_k = st.slider("Number of similar results", min_value=1, max_value=10, value=5)
 
 if uploaded_file is not None:
     query_img = Image.open(uploaded_file).convert("RGB")
 
     col_q, col_res = st.columns([1, 3])
     with col_q:
-        st.subheader("الصورة المرفوعة")
+        st.subheader("Query Image")
         st.image(query_img, use_container_width=True)
 
     query_vec = get_embedding(query_img, model, preprocess)
@@ -60,7 +60,7 @@ if uploaded_file is not None:
     scores, indices = index.search(query_vec, k)
 
     with col_res:
-        st.subheader(f"أقرب {k} منتجات")
+        st.subheader(f"Top {k} Similar Products")
         cols = st.columns(min(k, 5))
         shown = 0
         for score, idx in zip(scores[0], indices[0]):
@@ -70,7 +70,7 @@ if uploaded_file is not None:
             with cols[shown % len(cols)]:
                 if img_path.exists():
                     st.image(str(img_path), use_container_width=True)
-                    st.caption(f"#{shown + 1} | تشابه: {max(0.0, float(score)):.1%}")
+                    st.caption(f"#{shown + 1} | Similarity: {max(0.0, float(score)):.1%}")
                 else:
-                    st.warning(f"الصورة مش موجودة: {img_path}")
+                    st.warning(f"Image not found: {img_path}")
             shown += 1
