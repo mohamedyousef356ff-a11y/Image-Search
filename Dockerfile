@@ -4,7 +4,6 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    TORCH_HOME=/tmp/torch \
     PORT=7860
 
 COPY requirements.txt .

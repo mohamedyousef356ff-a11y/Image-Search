@@ -12,6 +12,7 @@ from search_engine import (
     IMAGES_DIR,
     INDEX_PATH,
     MAPPING_PATH,
+    ONNX_MODEL_PATH,
     load_search_resources,
     search_similar,
 )
@@ -21,8 +22,10 @@ state: dict = {}
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if not INDEX_PATH.exists() or not MAPPING_PATH.exists():
-        raise RuntimeError("Missing required index files: faiss_index.bin or image_mapping.json.")
+    if not INDEX_PATH.exists() or not MAPPING_PATH.exists() or not ONNX_MODEL_PATH.exists():
+        raise RuntimeError(
+            "Missing required files: faiss_index.bin, image_mapping.json, or resnet50_embed.onnx."
+        )
     model, preprocess, index, mapping = load_search_resources()
     state["model"] = model
     state["preprocess"] = preprocess

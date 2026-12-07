@@ -94,7 +94,7 @@ def evaluate_retrieval(sample_size: int = 100, top_k: int = 5) -> dict:
     images_count = len(valid_entries)
 
     return {
-        "model": "ResNet50 (ImageNet pretrained, fc=Identity, L2-normalized 2048-D)",
+        "model": "ResNet50 ONNX (ImageNet pretrained, fc=Identity, L2-normalized 2048-D)",
         "index_type": "FAISS IndexFlatIP (cosine similarity)",
         "catalog_size": images_count,
         "index_size_mb": index_size_mb,

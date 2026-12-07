@@ -2,29 +2,39 @@ import json
 from pathlib import Path
 import faiss
 import numpy as np
+import onnxruntime as ort
 from PIL import Image
-import torch
-from torchvision import models, transforms
 
 INDEX_PATH = Path("faiss_index.bin")
 MAPPING_PATH = Path("image_mapping.json")
+ONNX_MODEL_PATH = Path("resnet50_embed.onnx")
 IMAGES_DIR = Path("images")
+
+IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+
+
+def preprocess_image(image: Image.Image) -> np.ndarray:
+    """Resize and normalize a PIL image into a (1, 3, 224, 224) float32 tensor."""
+    resized = image.convert("RGB").resize((224, 224), Image.Resampling.BILINEAR)
+    arr = np.asarray(resized, dtype=np.float32) / 255.0
+    arr = (arr - IMAGENET_MEAN) / IMAGENET_STD
+    return np.transpose(arr, (2, 0, 1))[None, ...].astype(np.float32)
 
 
 def load_search_resources(
     index_path: Path = INDEX_PATH,
     mapping_path: Path = MAPPING_PATH,
+    model_path: Path = ONNX_MODEL_PATH,
 ):
-    """Load ResNet50 feature extractor, preprocessing pipeline, FAISS index, and image mapping."""
-    model = models.resnet50(weights=models.ResNet50_Weights.DEFAULT)
-    model.fc = torch.nn.Identity()
-    model.eval()
-
-    preprocess = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.ToTensor(),
-        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
-    ])
+    """Load ResNet50 ONNX session, preprocessing function, FAISS index, and image mapping."""
+    sess_opts = ort.SessionOptions()
+    sess_opts.intra_op_num_threads = 2
+    session = ort.InferenceSession(
+        str(model_path),
+        sess_options=sess_opts,
+        providers=["CPUExecutionProvider"],
+    )
 
     index = faiss.read_index(str(index_path))
     with open(mapping_path, "r", encoding="utf-8") as f:
@@ -34,21 +44,21 @@ def load_search_resources(
         if "path" in entry:
             entry["path"] = entry["path"].replace("\\", "/")
 
-    return model, preprocess, index, mapping
+    return session, preprocess_image, index, mapping
 
 
-def get_embedding(image: Image.Image, model, preprocess) -> np.ndarray:
-    """Compute an L2-normalized ResNet50 embedding for a PIL image."""
-    tensor = preprocess(image.convert("RGB")).unsqueeze(0)
-    with torch.no_grad():
-        vec = model(tensor)
-        vec = torch.nn.functional.normalize(vec, p=2, dim=1)
-    return vec.numpy().astype("float32")
+def get_embedding(image: Image.Image, session, preprocess) -> np.ndarray:
+    """Compute an L2-normalized ResNet50 embedding using ONNX Runtime."""
+    tensor = preprocess(image)
+    input_name = session.get_inputs()[0].name
+    vec = session.run(None, {input_name: tensor})[0].astype("float32")
+    norm = np.linalg.norm(vec, axis=1, keepdims=True)
+    return vec / np.maximum(norm, 1e-12)
 
 
 def search_similar(
     image: Image.Image,
-    model,
+    session,
     preprocess,
     index,
     mapping: list[dict],
@@ -58,7 +68,7 @@ def search_similar(
     if not mapping:
         return []
 
-    query_vec = get_embedding(image, model, preprocess)
+    query_vec = get_embedding(image, session, preprocess)
     k = min(top_k, len(mapping))
     scores, indices = index.search(query_vec, k)
 

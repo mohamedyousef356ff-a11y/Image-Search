@@ -1,14 +1,14 @@
 {
-  "model": "ResNet50 (ImageNet pretrained, fc=Identity, L2-normalized 2048-D)",
+  "model": "ResNet50 ONNX (ImageNet pretrained, fc=Identity, L2-normalized 2048-D)",
   "index_type": "FAISS IndexFlatIP (cosine similarity)",
   "catalog_size": 7219,
   "index_size_mb": 56.4,
   "sample_size": 100,
   "evaluation_note": "Dataset has no external class labels; accuracy is measured as Top-1/Top-5 retrieval accuracy and MRR across exact and perturbed user-photo queries.",
   "efficiency": {
-    "resource_load_time_s": 0.716,
-    "avg_query_latency_ms": 212.37,
-    "queries_per_sec": 4.71
+    "resource_load_time_s": 0.867,
+    "avg_query_latency_ms": 75.56,
+    "queries_per_sec": 13.23
   },
   "retrieval_accuracy": {
     "exact_image": {

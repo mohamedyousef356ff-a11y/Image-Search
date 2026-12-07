@@ -6,6 +6,7 @@ import streamlit as st
 from search_engine import (
     INDEX_PATH,
     MAPPING_PATH,
+    ONNX_MODEL_PATH,
     load_search_resources,
     search_similar,
 )
@@ -19,8 +20,8 @@ def get_resources():
     return load_search_resources()
 
 
-if not INDEX_PATH.exists() or not MAPPING_PATH.exists():
-    st.error("Missing required index files: faiss_index.bin or image_mapping.json.")
+if not INDEX_PATH.exists() or not MAPPING_PATH.exists() or not ONNX_MODEL_PATH.exists():
+    st.error("Missing required model/index files: faiss_index.bin, image_mapping.json, or resnet50_embed.onnx.")
     st.stop()
 
 model, preprocess, index, mapping = get_resources()
