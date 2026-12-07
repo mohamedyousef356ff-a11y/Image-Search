@@ -66,7 +66,7 @@ if uploaded_file is not None:
         for score, idx in zip(scores[0], indices[0]):
             if idx < 0 or idx >= len(mapping):
                 continue
-            img_path = Path(mapping[idx]["path"])
+            img_path = Path(mapping[idx]["path"].replace("\\", "/"))
             with cols[shown % len(cols)]:
                 if img_path.exists():
                     st.image(str(img_path), use_container_width=True)
