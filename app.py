@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from PIL import Image
 import streamlit as st
@@ -48,3 +49,20 @@ if uploaded_file is not None:
                     st.caption(f"#{item['rank']} | Similarity: {item['similarity']:.1%}")
                 else:
                     st.warning(f"Image not found: {img_path}")
+
+metrics_path = Path("metrics.json")
+if metrics_path.exists():
+    with open(metrics_path, "r", encoding="utf-8") as f:
+        bench = json.load(f)
+    eff = bench.get("efficiency", {})
+    ret = bench.get("retrieval_accuracy", {})
+    with st.expander("Model Accuracy & Benchmark Metrics", expanded=False):
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Exact Top-1", f"{ret.get('exact_image', {}).get('top1_accuracy_pct', 0)}%")
+        m2.metric("Flip Top-1", f"{ret.get('horizontal_flip', {}).get('top1_accuracy_pct', 0)}%")
+        m3.metric("Crop 85% Top-5", f"{ret.get('center_crop_85pct', {}).get('top5_recall_pct', 0)}%")
+        m4.metric("Avg Query Latency", f"{eff.get('avg_query_latency_ms', 0)} ms")
+        st.caption(bench.get("evaluation_note", ""))
+        if ret:
+            rows = [{"scenario": k, **v} for k, v in ret.items()]
+            st.dataframe(rows, use_container_width=True)

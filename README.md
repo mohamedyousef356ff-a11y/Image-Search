@@ -7,7 +7,7 @@ A visual product similarity search application and REST API built with **PyTorch
 1. **Feature Extraction:** Each image is resized to `224x224`, normalized with ImageNet statistics, and passed through a pretrained **ResNet50** backbone (`ResNet50_Weights.DEFAULT`) with its final classification layer (`fc`) removed (`torch.nn.Identity()`) to produce L2-normalized feature embeddings.
 2. **Vector Indexing & Search:** Precomputed embeddings for 7,219 images are stored in `faiss_index.bin` using `faiss.IndexFlatIP` (inner product on normalized vectors = cosine similarity), paired with file path metadata in `image_mapping.json`.
 3. **Two Interfaces:**
-   - **REST API (`api.py`):** FastAPI service with `/health`, `/search`, interactive Swagger docs (`/docs`), static image serving (`/images/...`), and CORS enabled.
+   - **REST API (`api.py`):** FastAPI service with `/health`, `/search`, `/metrics`, interactive Swagger docs (`/docs`), static image serving (`/images/...`), and CORS enabled.
    - **Web UI (`app.py`):** Streamlit app for interactive visual testing.
 
 ## Project Structure
@@ -17,6 +17,8 @@ A visual product similarity search application and REST API built with **PyTorch
 ├── api.py                     # FastAPI REST API server
 ├── app.py                     # Streamlit web application
 ├── search_engine.py           # Shared ResNet50 + FAISS search logic
+├── evaluate.py                # Retrieval accuracy & latency benchmark script
+├── metrics.json               # Saved benchmark evaluation report
 ├── requirements.txt           # Python dependencies
 ├── Dockerfile                 # Container config for free cloud hosting (e.g. HF Spaces)
 ├── faiss_index.bin            # Prebuilt FAISS IndexFlatIP index
@@ -66,3 +68,20 @@ Because `PyTorch + ResNet50 + FAISS` requires ~1 GB of RAM, **Hugging Face Space
 ## Rebuilding the Index (Optional)
 
 If you add, remove, or replace images inside `images/`, run `image_search_local.ipynb` in order to regenerate `faiss_index.bin` and `image_mapping.json`.
+
+## Model Accuracy & Benchmark Results
+
+Evaluated via `python evaluate.py --sample-size 100 --top-k 5` (500 total queries across exact and perturbed user-photo scenarios on CPU; catalog size = 7,219 images):
+
+| Query Scenario | Top-1 Accuracy | Top-5 Recall | MRR@5 | Mean Top-1 Similarity |
+| --- | --- | --- | --- | --- |
+| `exact_image` | **99.0%** | **100.0%** | 0.9950 | 1.0000 |
+| `horizontal_flip` | **99.0%** | **100.0%** | 0.9950 | 0.9726 |
+| `center_crop_85pct` | **92.0%** | **98.0%** | 0.9483 | 0.9329 |
+| `brightness_jpeg_noise` | **79.0%** | **92.0%** | 0.8403 | 0.9152 |
+| `combined_perturbation` | **68.0%** | **89.0%** | 0.7632 | 0.8797 |
+
+- **Resource Load Time:** `0.716 s`
+- **Average Query Latency:** `212.37 ms` (`4.71 queries/sec` on CPU)
+
+*(Because the catalog has no external class labels, accuracy is measured as Top-1/Top-5 retrieval accuracy and MRR under exact and realistic image perturbations.)*

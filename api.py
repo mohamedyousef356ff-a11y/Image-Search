@@ -1,6 +1,8 @@
 import io
+import json
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -56,7 +58,17 @@ def root():
         "docs": "/docs",
         "health": "/health",
         "search_endpoint": "POST /search",
+        "metrics_endpoint": "GET /metrics",
     }
+
+
+@app.get("/metrics")
+def metrics():
+    metrics_path = Path("metrics.json")
+    if not metrics_path.exists():
+        raise HTTPException(status_code=404, detail="Benchmark metrics.json not found. Run evaluate.py first.")
+    with open(metrics_path, "r", encoding="utf-8") as f:
+        return json.load(f)
 
 
 @app.get("/health")
