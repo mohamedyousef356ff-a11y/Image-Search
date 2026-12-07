@@ -1,3 +1,14 @@
+---
+title: Image Search API
+emoji: 🔍
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+sdk_version: 6.33.0
+app_file: hf_app.py
+pinned: false
+---
+
 # Image-Search
 
 A visual product similarity search application and REST API built with **ResNet50 (ONNX Runtime)**, **FAISS**, **FastAPI**, and **Streamlit**. Upload any product image to retrieve the most visually similar items from the indexed catalog.
